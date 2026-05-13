@@ -1,0 +1,17 @@
+{
+  "name": "ptm-tools",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "timetree:month": "node ./timetree_month_export.mjs",
+    "ptm:apply": "node ./ptm_apply_export.mjs",
+    "ptm:import:month": "node ./ptm_import_month.mjs",
+    "ptm:proxy": "node ./ptm_cors_proxy.mjs",
+    "ptm:bridge": "node ./ptm_playwright_bridge.mjs",
+    "ptm:dev": "node ./ptm_dev_server.mjs"
+  },
+  "dependencies": {
+    "playwright": "^1.55.0"
+  }
+}
+

@@ -1,0 +1,250 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Personalized Timetable Manager</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <div class="appShell">
+      <header class="topBar">
+        <div class="brand">
+          <div class="brandTitle">Personalized Timetable Manager</div>
+          <div class="brandSubtitle">個人化日程管理器</div>
+        </div>
+
+        <div class="topBarActions">
+          <label class="switch" title="僅顯示已選日程">
+            <input id="focusModeToggle" type="checkbox" />
+            <span class="switchTrack" aria-hidden="true"></span>
+            <span class="switchLabel">僅顯示已選</span>
+          </label>
+
+          <button id="addEventBtn" class="btn" type="button" title="手動新增活動">
+            ＋
+          </button>
+
+          <button id="clearAllBtn" class="btn btnGhost" type="button" title="清除所有資料（Sources/Events/Selections）">
+            清除全部
+          </button>
+        </div>
+      </header>
+
+      <div class="layout">
+        <aside class="sidebar">
+          <section class="card">
+            <div class="cardHeader">
+              <div class="cardTitle">匯入來源</div>
+              <div class="cardHint">TimeTree 公開分享頁 URL（可失敗）或貼上匯出內容（保底）</div>
+            </div>
+
+            <form id="importForm" class="form" novalidate>
+              <label class="field">
+                <div class="fieldLabel">Source 名稱</div>
+                <input id="sourceNameInput" class="textInput" type="text" placeholder="例如：TENRIN Schedule" />
+              </label>
+
+              <div class="field">
+                <div class="fieldLabel">抓取範圍</div>
+                <div class="radioRow" role="radiogroup" aria-label="抓取範圍">
+                  <label class="radioItem">
+                    <input id="importScopeMonth" type="radio" name="importScope" value="month" checked />
+                    <span>當月（預設）</span>
+                  </label>
+                  <label class="radioItem">
+                    <input id="importScopeRange" type="radio" name="importScope" value="range" />
+                    <span>日期範圍</span>
+                  </label>
+                </div>
+                <div id="importRangeFields" class="rangeFields isHidden">
+                  <label class="inlineField">
+                    <span class="inlineFieldLabel">起</span>
+                    <input id="importRangeFrom" class="textInput" type="date" />
+                  </label>
+                  <label class="inlineField">
+                    <span class="inlineFieldLabel">迄</span>
+                    <input id="importRangeTo" class="textInput" type="date" />
+                  </label>
+                  <div class="fieldHelp">URL 模式會對應到 TimeTree 的 <code>public_events</code> 時間窗；貼上模式則會在解析後依此範圍過濾。</div>
+                </div>
+              </div>
+
+              <div class="segmented" role="tablist" aria-label="匯入模式">
+                <button id="importModeUrl" class="segmentedBtn isActive" type="button" role="tab" aria-selected="true">
+                  URL
+                </button>
+                <button id="importModePaste" class="segmentedBtn" type="button" role="tab" aria-selected="false">
+                  貼上匯出
+                </button>
+              </div>
+
+              <label id="urlField" class="field">
+                <div class="fieldLabel">CORS Proxy（可選）</div>
+                <input
+                  id="corsProxyInput"
+                  class="textInput"
+                  type="text"
+                  placeholder="例如：https://your-proxy.example/fetch?url="
+                />
+                <div class="fieldHelp">
+                  留空＝瀏覽器直接打 TimeTree API，通常會被 <strong>CORS</strong> 擋下。可改在 <code>tools/</code> 執行
+                  <code>npm run ptm:proxy</code> 並填 <code>http://localhost:3847/proxy?url=</code>；或優先使用下方 Playwright 橋接。
+                </div>
+
+                <div class="fieldLabel">Playwright 本機橋接（URL 匯入推薦）</div>
+                <input
+                  id="playwrightBridgeInput"
+                  class="textInput"
+                  type="text"
+                  placeholder="http://127.0.0.1:3848"
+                />
+                <div class="fieldHelp">留空＝不使用橋接。</div>
+
+                <div class="fieldLabel">TimeTree 公開分享頁 URL</div>
+                <input
+                  id="timetreeUrlInput"
+                  class="textInput"
+                  type="text"
+                  inputmode="url"
+                  autocomplete="url"
+                  placeholder="https://timetreeapp.com/public_calendars/..."
+                />
+                <div class="fieldHelp">建議先開 <code>npm run ptm:bridge</code>；若仍失敗可改用「貼上匯出」。</div>
+              </label>
+
+              <div id="pasteField" class="field isHidden">
+                <div class="fieldLabel">貼上匯出內容</div>
+                <textarea
+                  id="timetreePasteInput"
+                  class="textarea"
+                  rows="8"
+                  placeholder="貼上 CSV/TSV、純文字列表，或整段 JSON 陣列（例：tools/timetree_export_YYYY-MM.json）"
+                ></textarea>
+                <div class="field jsonFileRow">
+                  <div class="fieldLabel">或選擇 JSON 檔案</div>
+                  <input id="timetreeJsonFile" class="fileInput" type="file" accept=".json,application/json" />
+                  <div class="fieldHelp">
+                    與上方擇一即可；若有選檔案，以檔案為準。「當月」指<strong>今天所在月份</strong>；若 JSON 是別月（例如 2026-06），請改選「日期範圍」包住那些日期。
+                  </div>
+                </div>
+              </div>
+
+              <div class="formActions">
+                <button id="importBtn" class="btn btnPrimary" type="submit">導入</button>
+              </div>
+
+              <div id="importMessage" class="message isHidden" role="status" aria-live="polite"></div>
+            </form>
+          </section>
+
+          <section class="card">
+            <div class="cardHeader">
+              <div class="cardHeaderRow">
+                <div>
+                  <div class="cardTitle">來源篩選</div>
+                  <div class="cardHint">不勾選視為全選</div>
+                </div>
+                <button id="deleteSelectedSourcesBtn" class="iconBtn" type="button" title="刪除已勾選的來源（含其 events）" disabled>
+                  ×
+                </button>
+              </div>
+            </div>
+            <div id="sourceFilter" class="pillList"></div>
+          </section>
+
+          <section class="card">
+            <div class="cardHeader">
+              <div class="cardTitle">標籤篩選</div>
+              <div class="cardHint">從所有 events 自動彙整</div>
+            </div>
+            <div id="tagFilter" class="pillList"></div>
+          </section>
+        </aside>
+
+        <main class="main">
+          <section class="card">
+            <div class="summaryRow">
+              <div id="summaryText" class="summaryText"></div>
+              <div class="summaryActions">
+                <button id="selectVisibleBtn" class="btn btnGhost" type="button">全選目前顯示</button>
+                <button id="unselectVisibleBtn" class="btn btnGhost" type="button">取消目前顯示</button>
+              </div>
+            </div>
+          </section>
+
+          <section class="eventsSection">
+            <div class="mainSplit">
+              <div class="eventsPane">
+                <div id="eventsGrid" class="eventsGrid"></div>
+              </div>
+
+              <aside class="calendarPane" aria-label="月曆">
+                <div class="calendarCard">
+                  <div class="calendarHeader">
+                    <button id="calPrevBtn" class="btn btnGhost" type="button" aria-label="上個月">‹</button>
+                    <div id="calTitle" class="calendarTitle"></div>
+                    <button id="calNextBtn" class="btn btnGhost" type="button" aria-label="下個月">›</button>
+                  </div>
+                  <table class="calendarTable" role="grid" aria-label="月曆日期格">
+                    <thead>
+                      <tr>
+                        <th scope="col">一</th>
+                        <th scope="col">二</th>
+                        <th scope="col">三</th>
+                        <th scope="col">四</th>
+                        <th scope="col">五</th>
+                        <th scope="col">六</th>
+                        <th scope="col">日</th>
+                      </tr>
+                    </thead>
+                    <tbody id="calendarGrid"></tbody>
+                  </table>
+                </div>
+              </aside>
+            </div>
+          </section>
+        </main>
+      </div>
+    </div>
+
+    <!-- Manual add event modal -->
+    <div id="manualEventModal" class="modalOverlay isHidden" aria-hidden="true">
+      <div class="modal" role="dialog" aria-modal="true" aria-labelledby="manualEventTitle">
+        <div class="modalHeader">
+          <div id="manualEventTitle" class="modalTitle">手動新增活動</div>
+          <button id="manualEventCloseBtn" class="iconBtn" type="button" aria-label="關閉">×</button>
+        </div>
+
+        <form id="manualEventForm" class="form" novalidate>
+          <label class="field">
+            <div class="fieldLabel">活動標題</div>
+            <input id="manualEventTitleInput" class="textInput" type="text" placeholder="例如：Meeting / Live / Travel" />
+          </label>
+
+          <div class="rangeFields manualAddRow">
+            <label class="inlineField">
+              <span class="inlineFieldLabel">日期（必填）</span>
+              <input id="manualEventDateInput" class="textInput" type="date" required />
+            </label>
+            <label class="inlineField">
+              <span class="inlineFieldLabel">時間（可選）</span>
+              <input id="manualEventTimeInput" class="textInput" type="time" />
+            </label>
+            <label class="inlineField">
+              <span class="inlineFieldLabel">標記顏色</span>
+              <input id="manualEventColorInput" class="colorInput" type="color" value="#2563eb" />
+            </label>
+          </div>
+
+          <div class="modalActions">
+            <button id="manualEventCancelBtn" class="btn btnGhost" type="button">取消</button>
+            <button class="btn" type="submit">新增</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <script type="module" src="./src/app.js"></script>
+  </body>
+</html>

@@ -1,0 +1,13 @@
+{
+  "name": "personalized-timetable-manager",
+  "private": true,
+  "description": "SPA + scripts in tools/ — 在專案根目錄也可執行下列指令",
+  "scripts": {
+    "ptm:bridge": "npm --prefix tools run ptm:bridge",
+    "ptm:dev": "npm --prefix tools run ptm:dev",
+    "ptm:proxy": "npm --prefix tools run ptm:proxy",
+    "timetree:month": "npm --prefix tools run timetree:month",
+    "ptm:apply": "npm --prefix tools run ptm:apply",
+    "ptm:import:month": "npm --prefix tools run ptm:import:month"
+  }
+}
