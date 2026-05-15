@@ -2,7 +2,7 @@
 
 純前端 SPA（LocalStorage 自動保存）+ 本機 `tools/` 腳本（Playwright 抓取 TimeTree 公開行事曆）。
 
-## 快速開始（推薦：單埠）
+## 快速開始
 
 1) 安裝依賴（只需一次；依賴裝在 `tools/`）：
 
@@ -19,7 +19,7 @@ cd ..
 npm run ptm:dev
 ```
 
-3) 瀏覽器開：
+3) 瀏覽器啓動：
 
 - `http://127.0.0.1:8080/`（埠可改：`PTM_DEV_PORT=5173 npm run ptm:dev`）
 
